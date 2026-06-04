@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chat Analyst - WhatsApp Intelligence</title>
+    <!-- Google Fonts for Grok-like clean sans-serif -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- FontAwesome for icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Chart.js for analytics -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- marked.js — renders markdown from Groq bot responses into HTML -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <canvas id="particle-canvas"></canvas>
+    <div class="app-container">
+        <!-- Sidebar layout matching Grok -->
+        <aside class="sidebar">
+            <div class="sidebar-top">
+                <div class="brand">
+                    <div class="grok-logo">
+                        <i class="fa-solid fa-compass-drafting"></i>
+                    </div>
+                </div>
+                
+                <div class="sidebar-search-container" style="background-color: rgba(255,255,255,0.05); padding: 8px 12px; border-radius: 8px; display: flex; align-items: center; gap: 10px; margin-bottom: 12px;">
+                    <i class="fa-solid fa-magnifying-glass" style="color: #888;"></i>
+                    <input type="text" id="history-search-input" placeholder="Search..." style="background: transparent; border: none; color: #fff; width: 100%; outline: none; font-size: 14px;">
+                </div>
+
+                <div class="new-chat-btn" id="btn-new-chat">
+                    <i class="fa-solid fa-pen-to-square"></i>
+                    <span>New Chat</span>
+                </div>
+            </div>
+
+            <!-- History Section -->
+            <div class="sidebar-mid">
+                <div class="history-section-header">
+                    <span>History</span>
+                    <i class="fa-solid fa-chevron-down"></i>
+                </div>
+                <div class="history-list" id="sidebar-history-list">
+                    <div class="history-item empty-history">
+                        <p>No parsed history yet</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Profile Widget at the Bottom -->
+            <div class="sidebar-bottom">
+                <div class="profile-card" id="profile-widget">
+                    <div class="profile-avatar">
+                        <span id="avatar-initials">NS</span>
+                    </div>
+                    <div class="profile-info">
+                        <h4 id="user-display-name">Nensi Senjaliya</h4>
+                        <span id="user-display-email">nensi.senjaliya@elisiontec.com</span>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Workspace Area -->
+        <main class="main-workspace">
+            <!-- Header bar -->
+            <header class="workspace-header">
+                <div class="header-left">
+                    <h3 id="current-chat-title">Chat Analyst</h3>
+                </div>
+                <div class="header-right">
+                    <button class="header-action-btn" id="btn-toggle-dashboard" title="Toggle Analytics Dashboard">
+                        <i class="fa-solid fa-chart-simple"></i>
+                        <span>Dashboard</span>
+                    </button>
+                    <span id="status-text" style="display:none;"></span>
+                </div>
+            </header>
+
+            <!-- Workspace Body -->
+            <div class="workspace-body">
+                <!-- Center Chat / Welcome Content -->
+                <div class="chat-container">
+                    <!-- Idle Welcome Screen (Identical to Grok Center) -->
+                    <div class="welcome-screen" id="welcome-screen">
+                        <div class="welcome-logo-container">
+                            <div class="grok-logo-large">
+                                <i class="fa-solid fa-compass-drafting"></i>
+                            </div>
+                            <h1>Chat Analyst</h1>
+                        </div>
+
+                        <!-- Grok-style central query bar -->
+                        <div class="central-query-box">
+                            <div class="query-input-wrapper">
+                                <label for="welcome-chat-file" class="query-left-icon" id="query-file-upload-btn" title="Upload WhatsApp Log (.txt) or Knowledge Base (.txt, .md, .pdf, .csv)">
+                                    <i class="fa-solid fa-plus"></i>
+                                </label>
+                                <input type="text" id="central-query-input" placeholder="What do you want to know?">
+                                <div class="query-right-actions">
+                                    <div class="model-dropdown-container">
+                                        <div class="grok-model-dropdown" id="model-dropdown">
+                                            <span id="current-model-text">Fast</span>
+                                            <i class="fa-solid fa-chevron-down"></i>
+                                        </div>
+                                        <div class="model-dropdown-menu hidden" id="model-dropdown-menu">
+                                            <div class="model-option" data-value="Low">Low</div>
+                                            <div class="model-option active" data-value="Fast">Fast</div>
+                                            <div class="model-option" data-value="Expert">Expert</div>
+                                        </div>
+                                    </div>
+                                    <div class="grok-query-icon" title="Voice Input">
+                                        <i class="fa-solid fa-microphone"></i>
+                                    </div>
+                                    <div class="grok-query-icon waveform" title="Waveform Input">
+                                        <i class="fa-solid fa-bars"></i>
+                                    </div>
+                                    <button class="query-send-btn hidden" id="central-query-submit-btn">
+                                        <i class="fa-solid fa-arrow-up"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            <!-- Hidden input for file uploads -->
+                            <input type="file" id="welcome-chat-file" accept=".txt,.md,.pdf,.csv" style="position: absolute; width: 0; height: 0; opacity: 0; pointer-events: none;">
+                        </div>
+
+                    </div>
+
+                    <!-- Active Chat Conversation Log Stream -->
+                    <div class="conversation-stream hidden" id="conversation-stream">
+                        <div class="message-list" id="conversation-message-list">
+                            <!-- Messages will populate dynamically -->
+                        </div>
+                    </div>
+
+                    <!-- Interactive Bottom Chat Bar (Only shown in active simulator mode) -->
+                    <div class="active-chat-footer hidden" id="active-chat-input-bar">
+                        <div class="chat-input-wrapper">
+                            <input type="text" id="simulator-user-query" placeholder="Please paste your conversation to make an analysis...">
+                            <button class="chat-submit-btn" id="btn-submit-simulator">
+                                <i class="fa-solid fa-arrow-up"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Slide-out Right Analytics Dashboard Drawer -->
+                <aside class="analytics-drawer hidden" id="analytics-drawer">
+                    <div class="drawer-header">
+                        <h3>Analytics & Compliance</h3>
+                        <button class="drawer-close-btn" id="btn-close-drawer">
+                            <i class="fa-solid fa-xmark"></i>
+                        </button>
+                    </div>
+
+                    <div class="drawer-content">
+                        <!-- Overview Grid -->
+                        <div class="drawer-section">
+                            <div class="mini-metrics">
+                                <div class="mini-metric">
+                                    <span>Client</span>
+                                    <strong id="drawer-client-name">- -</strong>
+                                </div>
+                                <div class="mini-metric">
+                                    <span>Client Issue</span>
+                                    <strong id="drawer-client-issue">- -</strong>
+                                </div>
+                                <div class="mini-metric">
+                                    <span>Urgency</span>
+                                    <strong id="drawer-client-urgency">- -</strong>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- AI Summarization -->
+                        <div class="drawer-section">
+                            <h4 class="section-title"><i class="fa-solid fa-wand-magic-sparkles"></i> AI Summary</h4>
+                            <div class="summary-box" id="drawer-ai-summary">
+                                <p class="placeholder-text">Summarizing with Groq LLM...</p>
+                            </div>
+                        </div>
+
+                        <!-- Message Trends Chart -->
+                        <div class="drawer-section">
+                            <h4 class="section-title"><i class="fa-solid fa-chart-area"></i> Message Volume Trends</h4>
+                            <div class="drawer-chart-container">
+                                <canvas id="volumeTrendChart"></canvas>
+                            </div>
+                        </div>
+
+                        <!-- Peak Activity Hours Chart -->
+                        <div class="drawer-section">
+                            <h4 class="section-title"><i class="fa-solid fa-clock"></i> Peak Activity Hours</h4>
+                            <div class="drawer-chart-container">
+                                <canvas id="peakHoursChart"></canvas>
+                            </div>
+                        </div>
+
+                        <!-- Sentiment Distribution -->
+                        <div class="drawer-section">
+                            <h4 class="section-title"><i class="fa-solid fa-face-smile-beam"></i> Sentiment Analysis</h4>
+                            <div class="sentiment-meter">
+                                <div class="sent-segment sent-pos" id="d-sent-pos" style="width: 33%" title="Positive"></div>
+                                <div class="sent-segment sent-neu" id="d-sent-neu" style="width: 34%" title="Neutral"></div>
+                                <div class="sent-segment sent-neg" id="d-sent-neg" style="width: 33%" title="Negative"></div>
+                            </div>
+                            <div class="sentiment-legend">
+                                <span class="text-success">Pos: <strong id="d-sent-pos-lbl">0%</strong></span>
+                                <span class="text-muted">Neu: <strong id="d-sent-neu-lbl">0%</strong></span>
+                                <span class="text-danger">Neg: <strong id="d-sent-neg-lbl">0%</strong></span>
+                            </div>
+                        </div>
+
+                        <!-- Topic Clusters -->
+                        <div class="drawer-section">
+                            <h4 class="section-title"><i class="fa-solid fa-tags"></i> Topic Clusters</h4>
+                            <div class="topics-tags-list" id="drawer-topics-list">
+                                <span class="placeholder-text">None</span>
+                            </div>
+                        </div>
+
+                        <!-- Security & Data Leakage Compliance -->
+                        <div class="drawer-section">
+                            <h4 class="section-title text-danger"><i class="fa-solid fa-shield-halved"></i> PII & Compliance Alerts</h4>
+                            <div class="drawer-alerts-list" id="drawer-alerts-list">
+                                <div class="empty-alerts">
+                                    <i class="fa-solid fa-shield-cat"></i>
+                                    <p>No PII leaks or restricted words detected.</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- RAG Search Retrieve Logs -->
+                        <div class="drawer-section">
+                            <h4 class="section-title text-success"><i class="fa-solid fa-list-check"></i> ChromaDB Retrieval Sources</h4>
+                            <div class="drawer-sources-list" id="drawer-sources-list">
+                                <p class="placeholder-text">Source chunks fetched from your vector store will display here during query.</p>
+                            </div>
+                        </div>
+                    </div>
+                </aside>
+            </div>
+        </main>
+    </div>
+
+    <!-- Login & Register Modal Popup -->
+    <div class="auth-modal-overlay hidden" id="auth-modal">
+        <div class="auth-modal-container">
+            <div class="auth-modal-header">
+                <div class="auth-tabs">
+                    <button class="auth-tab-btn active" data-auth="login-panel">Sign In</button>
+                    <button class="auth-tab-btn" data-auth="register-panel">Create Account</button>
+                </div>
+                <button class="auth-close-btn" id="btn-close-auth">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <!-- Login Panel -->
+            <div class="auth-panel" id="login-panel">
+                <h3>Welcome back</h3>
+                <p class="auth-subtitle">Sign in to your Chat Analyst session</p>
+                <form id="login-form">
+                    <div class="auth-form-group">
+                        <label for="login-email">Email Address</label>
+                        <input type="email" id="login-email" required placeholder="name@domain.com">
+                    </div>
+                    <div class="auth-form-group">
+                        <label for="login-password">Password</label>
+                        <input type="password" id="login-password" required placeholder="••••••••">
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-full">Sign In</button>
+                </form>
+            </div>
+
+            <!-- Register Panel -->
+            <div class="auth-panel hidden" id="register-panel">
+                <h3>Get started</h3>
+                <p class="auth-subtitle">Create your new profile using email and password</p>
+                <form id="register-form">
+                    <div class="auth-form-group">
+                        <label for="reg-email">Email Address</label>
+                        <input type="email" id="reg-email" required placeholder="name@domain.com">
+                    </div>
+                    <div class="auth-form-group">
+                        <label for="reg-password">Password</label>
+                        <input type="password" id="reg-password" required placeholder="••••••••">
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-full">Create Account</button>
+                </form>
+            </div>
+        </div>
+    </div>
+    <script src="app.js"></script>
+</body>
+</html>

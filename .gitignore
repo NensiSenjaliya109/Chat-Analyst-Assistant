@@ -1,0 +1,19 @@
+# Environment variables containing sensitive secrets
+.env
+
+# Local Chroma Vector Database files
+backend/chroma_db/
+
+# Python caching & compiled files
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Operating OS files
+.DS_Store
+Thumbs.db
+
+# Project Specific
+knowledge_base/
+venv/
