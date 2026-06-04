@@ -74,6 +74,58 @@ document.addEventListener('DOMContentLoaded', () => {
     const conversationMessageList = document.getElementById('conversation-message-list');
     const activeChatInputBar = document.getElementById('active-chat-input-bar');
 
+    // Handle copying and downloading messages
+    conversationMessageList.addEventListener('click', (e) => {
+        const copyBtn = e.target.closest('.copy-btn');
+        if (copyBtn) {
+            const wrapper = copyBtn.closest('.grok-msg-wrapper');
+            const textElement = wrapper.querySelector('.grok-msg-text');
+            const textToCopy = textElement.innerText;
+            navigator.clipboard.writeText(textToCopy).then(() => {
+                const icon = copyBtn.querySelector('i');
+                const origClass = icon.className;
+                icon.className = 'fa-solid fa-check text-success';
+                setTimeout(() => { icon.className = origClass; }, 2000);
+            }).catch(err => console.error("Could not copy text: ", err));
+        }
+
+        const downloadBtn = e.target.closest('.download-btn');
+        if (downloadBtn) {
+            const wrapper = downloadBtn.closest('.grok-msg-wrapper');
+            const textElement = wrapper.querySelector('.grok-msg-text');
+            
+            const icon = downloadBtn.querySelector('i');
+            const origClass = icon.className;
+            icon.className = 'fa-solid fa-spinner fa-spin';
+            
+            // Add a temporary class to force black text & white background on the live element
+            textElement.classList.add('pdf-exporting');
+            
+            const opt = {
+                margin: 10,
+                filename: 'chat_analysis_report.pdf',
+                image: { type: 'jpeg', quality: 0.98 },
+                html2canvas: { scale: 3, useCORS: true, ignoreElements: (el) => el.tagName === 'CANVAS' },
+                jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
+                pagebreak: {
+                    mode: ['avoid-all', 'css', 'legacy'],
+                    avoid: ['tr', 'td', 'th', 'thead', 'h1', 'h2', 'h3', 'h4', 'pre', 'ul', 'ol']
+                }
+            };
+            
+            html2pdf().set(opt).from(textElement).save().then(() => {
+                // Restore dark mode immediately after capture
+                textElement.classList.remove('pdf-exporting');
+                icon.className = 'fa-solid fa-check text-success';
+                setTimeout(() => { icon.className = origClass; }, 2000);
+            }).catch(err => {
+                textElement.classList.remove('pdf-exporting');
+                console.error("Could not generate PDF: ", err);
+                icon.className = origClass;
+            });
+        }
+    });
+
     // Central search pill & connectors
     const centralQueryInput = document.getElementById('central-query-input');
     const centralQuerySubmitBtn = document.getElementById('central-query-submit-btn');
@@ -625,10 +677,15 @@ document.addEventListener('DOMContentLoaded', () => {
                 });
             }
 
-            // Bot messages: render as markdown, user messages: plain text
             if (isBot) {
                 wrapper.innerHTML = `
-                    <span class="grok-msg-header">${senderLabel}</span>
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                        <span class="grok-msg-header">${senderLabel}</span>
+                        <div>
+                            <button class="copy-btn" title="Copy text"><i class="fa-regular fa-copy"></i></button>
+                            <button class="download-btn" title="Download PDF"><i class="fa-solid fa-download"></i></button>
+                        </div>
+                    </div>
                     <div class="grok-msg-text bot-markdown-body ${sentimentClass}">${renderMarkdown(textHtml)}</div>
                     <span class="grok-msg-meta">${msg.time || ''}</span>
                 `;
@@ -736,7 +793,13 @@ document.addEventListener('DOMContentLoaded', () => {
         botMsgWrapper.className = 'grok-msg-wrapper';
         botMsgWrapper.id = 'chat-analyst-summary-msg';
         botMsgWrapper.innerHTML = `
-            <span class="grok-msg-header">Chatbot Analyst</span>
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+                <span class="grok-msg-header">Chatbot Analyst</span>
+                <div>
+                    <button class="copy-btn" title="Copy text"><i class="fa-regular fa-copy"></i></button>
+                    <button class="download-btn" title="Download PDF"><i class="fa-solid fa-download"></i></button>
+                </div>
+            </div>
             <div class="grok-msg-text">
                 <div class="typing-indicator">
                     <div class="typing-dot"></div>
@@ -867,7 +930,13 @@ document.addEventListener('DOMContentLoaded', () => {
                 botMsgWrapper.className = 'grok-msg-wrapper';
                 const botTime = new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
                 botMsgWrapper.innerHTML = `
-                    <span class="grok-msg-header">Simulated Bot</span>
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                        <span class="grok-msg-header">Simulated Bot</span>
+                        <div>
+                            <button class="copy-btn" title="Copy text"><i class="fa-regular fa-copy"></i></button>
+                            <button class="download-btn" title="Download PDF"><i class="fa-solid fa-download"></i></button>
+                        </div>
+                    </div>
                     <div class="grok-msg-text bot-markdown-body highlight-sentiment-pos">${renderMarkdown(data.answer)}</div>
                     <span class="grok-msg-meta">${botTime}</span>
                 `;

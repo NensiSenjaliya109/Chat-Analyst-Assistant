@@ -669,6 +669,31 @@ body {
     letter-spacing: 0.5px;
 }
 
+.copy-btn, .download-btn {
+    background: transparent;
+    border: none;
+    color: var(--color-text-muted);
+    cursor: pointer;
+    font-size: 14px;
+    padding: 4px;
+    margin-left: 8px;
+    transition: color 0.2s;
+}
+
+.copy-btn:hover, .download-btn:hover {
+    color: var(--color-text-main);
+}
+
+/* Special class applied temporarily during PDF export to force visibility */
+.pdf-exporting, .pdf-exporting * {
+    color: #000000 !important;
+    background-color: #ffffff !important;
+}
+
+.pdf-exporting a, .pdf-exporting a * {
+    color: #0000ff !important;
+}
+
 .grok-msg-text {
     font-size: 14px;
     line-height: 1.5;
